@@ -2,103 +2,235 @@
 <!DOCTYPE html>
 <html>
 <head>
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
 <title>NEON DASH</title>
+
 <style>
-*{box-sizing:border-box}
-body{
- margin:0;background:#080817;color:white;
- font-family:Arial;text-align:center;
- overflow:hidden;
+* {
+  box-sizing: border-box;
 }
-h1{color:#00f5ff;text-shadow:0 0 15px #00f5ff}
-canvas{
- background:#10102b;border:2px solid #00eaff;
- border-radius:12px;width:95%;max-width:400px;
- touch-action:none;
+
+body {
+  margin: 0;
+  padding: 10px 10px calc(12px + env(safe-area-inset-bottom));
+  background: #080817;
+  color: white;
+  font-family: Arial, sans-serif;
+  text-align: center;
+  min-height: 100vh;
+  overflow-x: hidden;
 }
-button{
- background:#00eaff;color:#080817;
- border:0;border-radius:12px;
- padding:15px 30px;font-size:18px;
- font-weight:bold;margin:10px;
+
+h1 {
+  color: #00f5ff;
+  font-size: 32px;
+  text-shadow: 0 0 15px #00f5ff;
+  margin: 8px 0;
+}
+
+p {
+  margin: 5px 0 10px;
+  font-size: 16px;
+}
+
+canvas {
+  display: block;
+  margin: 0 auto;
+  background: #10102b;
+  border: 2px solid #00eaff;
+  border-radius: 12px;
+  width: auto;
+  height: min(42dvh, 500px);
+  max-width: 94vw;
+  aspect-ratio: 360 / 500;
+  touch-action: none;
+}
+
+.controls {
+  display: flex;
+  justify-content: center;
+  gap: 15px;
+  margin: 12px auto 5px;
+}
+
+button {
+  background: #00eaff;
+  color: #080817;
+  border: 0;
+  border-radius: 14px;
+  padding: 13px 25px;
+  font-size: 18px;
+  font-weight: bold;
+  min-width: 115px;
+  cursor: pointer;
+  touch-action: none;
+}
+
+button:active {
+  background: white;
+  transform: scale(.96);
+}
+
+#start {
+  display: block;
+  margin: 10px auto;
+  background: #ff315c;
+  color: white;
+  min-width: 200px;
+}
+
+#score {
+  font-size: 19px;
+  color: #00f5ff;
+  margin: 8px;
 }
 </style>
 </head>
+
 <body>
+
 <h1>NEON DASH</h1>
-<p> Dodge the falling blocks!</p>
+<p>Dodge the falling blocks!</p>
+
 <canvas id="game" width="360" height="500"></canvas>
-<br>
-<button id="left">LEFT</button>
-<button id="right">RIGHT</button>
-<br>
-<button onclick="startGame()">START GAME</button>
-<p id="score">Score: 0</p>
+
+<div class="controls">
+  <button id="left">LEFT</button>
+  <button id="right">RIGHT</button>
+</div>
+
+<button id="start" onclick="startGame()">START GAME</button>
+
+<p id="score">SCORE: 0</p>
+<p id="message">Ready? Let's Play!</p>
 
 <script>
-const c=document.getElementById("game");
-const ctx=c.getContext("2d");
-let player={x:160,y:430,w:35,h:35};
-let blocks=[],score=0,running=false;
-let left=false,right=false;
+const c = document.getElementById("game");
+const ctx = c.getContext("2d");
 
-function draw(){
- ctx.clearRect(0,0,360,500);
- ctx.fillStyle="#00f5ff";
- ctx.shadowBlur=15;ctx.shadowColor="#00f5ff";
- ctx.fillRect(player.x,player.y,player.w,player.h);
- ctx.shadowBlur=0;
+let player = {x:160, y:440, w:35, h:35};
+let blocks = [];
+let score = 0;
+let running = false;
+let left = false;
+let right = false;
+let animation = null;
 
- ctx.fillStyle="#ff315c";
- blocks.forEach(b=>ctx.fillRect(b.x,b.y,b.w,b.h));
+function draw() {
+  ctx.clearRect(0,0,360,500);
 
- ctx.fillStyle="white";
- ctx.font="20px Arial";
- ctx.fillText("NEON DASH",110,30);
+  ctx.fillStyle = "#00f5ff";
+  ctx.shadowBlur = 18;
+  ctx.shadowColor = "#00f5ff";
+  ctx.fillRect(player.x,player.y,player.w,player.h);
+
+  ctx.shadowBlur = 0;
+  ctx.fillStyle = "#ff315c";
+
+  blocks.forEach(b => {
+    ctx.fillRect(b.x,b.y,b.w,b.h);
+  });
+
+  ctx.fillStyle = "white";
+  ctx.font = "22px Arial";
+  ctx.fillText("NEON DASH",110,35);
 }
 
-function startGame(){
- player.x=160;blocks=[];score=0;
- running=true;loop();
+function startGame() {
+  if (animation) cancelAnimationFrame(animation);
+
+  player.x = 160;
+  blocks = [];
+  score = 0;
+  running = true;
+
+  document.getElementById("score").innerText = "SCORE: 0";
+  document.getElementById("message").innerText = "Dodge the blocks!";
+  document.getElementById("start").innerText = "RESTART";
+
+  loop();
 }
 
-function loop(){
- if(!running)return;
- if(left)player.x-=5;
- if(right)player.x+=5;
- player.x=Math.max(0,Math.min(325,player.x));
+function gameOver() {
+  running = false;
+  left = false;
+  right = false;
 
- if(Math.random()<0.035)
- blocks.push({x:Math.random()*330,y:-30,w:30,h:30});
+  document.getElementById("message").innerText = "GAME OVER!";
+  document.getElementById("start").innerText = "PLAY AGAIN";
 
- blocks.forEach(b=>b.y+=4+score/100);
+  draw();
 
- for(let b of blocks){
- if(player.x<b.x+b.w && player.x+35>b.x &&
- player.y<b.y+b.h && player.y+35>b.y){
- running=false;
- alert("GAME OVER! Score: "+score);
- return;
- }}
- blocks=blocks.filter(b=>b.y<520);
- score++;
- document.getElementById("score").innerText="Score: "+score;
- draw();
- requestAnimationFrame(loop);
+  alert("GAME OVER! Your Score: " + score);
 }
 
-function control(id,side){
- const btn=document.getElementById(id);
- btn.addEventListener("pointerdown",e=>{
- e.preventDefault();if(side==="left")left=true;else right=true;
- });
- ["pointerup","pointerleave","pointercancel"].forEach(ev=>
- btn.addEventListener(ev,()=>{if(side==="left")left=false;else right=false;}));
+function loop() {
+  if (!running) return;
+
+  if (left) player.x -= 5;
+  if (right) player.x += 5;
+
+  player.x = Math.max(0,Math.min(325,player.x));
+
+  if (Math.random() < 0.035) {
+    blocks.push({
+      x: Math.random()*330,
+      y: -30,
+      w: 30,
+      h: 30
+    });
+  }
+
+  blocks.forEach(b => {
+    b.y += 4 + score/150;
+  });
+
+  for (let b of blocks) {
+    if (
+      player.x < b.x+b.w &&
+      player.x+35 > b.x &&
+      player.y < b.y+b.h &&
+      player.y+35 > b.y
+    ) {
+      gameOver();
+      return;
+    }
+  }
+
+  blocks = blocks.filter(b => b.y < 510);
+  score++;
+
+  document.getElementById("score").innerText =
+    "SCORE: " + score;
+
+  draw();
+
+  animation = requestAnimationFrame(loop);
 }
+
+function control(id,side) {
+  const btn = document.getElementById(id);
+
+  btn.addEventListener("pointerdown",e => {
+    e.preventDefault();
+    if(side === "left") left = true;
+    else right = true;
+  });
+
+  ["pointerup","pointerleave","pointercancel"].forEach(ev => {
+    btn.addEventListener(ev,() => {
+      if(side === "left") left = false;
+      else right = false;
+    });
+  });
+}
+
 control("left","left");
 control("right","right");
+
 draw();
 </script>
+
 </body>
 </html>
+
